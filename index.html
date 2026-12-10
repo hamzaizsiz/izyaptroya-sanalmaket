@@ -1207,7 +1207,7 @@ const VN=['sol','on','sag'],VL=['Cadde cephesi','Site girişi','Bahçe cephesi']
 const VIMG={'sol-d':'cadde-gunduz','sol-n':'kose-aksam','on-d':'giris-gunduz','on-n':'giris-aksam','sag-d':'kameriye-2','sag-n':'bahce-aksam'};
 function buildBlock(b){
   cur={b};
-  const fl=[...b.floors].reverse().filter(f=>f.units.length);
+  const fl=[...b.floors].reverse().filter(f=>f.units.length&&!(b.id==='a'&&(f.k==='z'||/^b/.test(f.k))));
   $('#katList').innerHTML=fl.map(f=>{const av=f.units.filter(u=>st(u)==='satista').length;return `<li><button data-f="${f.k}" data-go="blok-${b.id}-kat-${f.k}"><span class="num">${fnum(f.k)}</span><span class="nm">${fword(f.k)}${f.lower?' · dubleks':''}</span><span class="ct">${av}/${f.units.length}</span></button></li>`}).join('');
   $('#katH').textContent=b.L+' Blok · kat seçimi';
   $('#blockSel').innerHTML=BL.map(x=>`<button data-go="blok-${x.id}" class="${x===b?'on':''}">${x.L} Blok</button>`).join('');
@@ -1274,7 +1274,7 @@ function flShow(n){
   const on=!!(n&&cur&&cur.b.id==='a'&&FL_EDGE[n]);
   document.body.classList.toggle('fldots',on);
   if(!on)return;
-  const b=cur.b,[l,r]=FL_EDGE[n],w=r-l,top=['7','6','5','4','3','2','1','z'];let s='';
+  const b=cur.b,[l,r]=FL_EDGE[n],w=r-l,top=['7','6','5','4','3','2','1'];let s='';
   top.forEach((k,i)=>{const f=b.floors.find(x=>x.k===k);if(!f||!f.units.length)return;
     const y=FL_ROWS[i],hh=FL_ROWS[i+1]-y,cy=y+hh/2,cx=r+46,rr=19,lab=k==='z'?'Z':k,nm=k==='z'?'Zemin kat':k+'. Kat';
     s+=`<g class="fb" data-f="${k}" data-go="blok-${b.id}-kat-${k}" role="link" aria-label="${nm}, ${f.units.length} daire">
