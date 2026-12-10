@@ -997,6 +997,21 @@ body.night #siteSvg image{filter:brightness(.52) saturate(.72) contrast(1.08) hu
 body.night .bgs video{filter:brightness(.6) saturate(.75) contrast(1.06) hue-rotate(-8deg)}
 #v-site .vig{transition:opacity .35s,box-shadow .9s}
 body.night #v-site .vig{box-shadow:inset 0 0 0 100vmax rgba(6,16,44,.3),inset 0 0 260px 60px rgba(4,10,28,.55)}
+
+/* A Blok: ince 4 kademeli cephe çubuğu (sürükle / dokun) */
+#aBar{display:none;width:clamp(260px,26vw,380px);margin:0 auto;user-select:none;-webkit-user-select:none;touch-action:none}
+body.avid #views{display:none!important}
+body.avid #aBar{display:block}
+body.avid .facade .rh{display:none!important}
+#aBar .tr{position:relative;height:30px;cursor:pointer}
+#aBar .tr::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;border-radius:2px;background:rgba(244,239,230,.32);box-shadow:0 1px 6px rgba(0,0,0,.35)}
+#aBar .tr i{position:absolute;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:rgba(244,239,230,.75);box-shadow:0 0 0 3px rgba(8,20,44,.35)}
+#aBar .h{position:absolute;top:50%;left:0;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--stone);box-shadow:0 0 0 4px rgba(207,180,138,.22),0 4px 14px rgba(0,0,0,.45);cursor:grab;transition-property:left;transition-timing-function:linear}
+#aBar.drag .h{cursor:grabbing;box-shadow:0 0 0 7px rgba(207,180,138,.25),0 4px 14px rgba(0,0,0,.45)}
+#aBar .lb{position:relative;height:22px;margin-top:2px}
+#aBar .lb span{position:absolute;top:0;transform:translateX(-50%);font-size:10.5px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:rgba(244,239,230,.62);text-shadow:0 1px 8px rgba(0,0,0,.7);cursor:pointer;padding:2px 4px;transition:color .25s;white-space:nowrap}
+#aBar .lb span:hover{color:#fff}
+#aBar .lb span.on{color:var(--stone)}
 </style>
 </head>
 <body>
@@ -1042,7 +1057,7 @@ body.night #v-site .vig{box-shadow:inset 0 0 0 100vmax rgba(6,16,44,.3),inset 0 
   </div>
   <aside class="rail" aria-label="Kat seçimi"><p class="rh" id="katH">Kat seçimi</p><ul id="katList"></ul></aside>
   <div class="blocks"><div class="stops" id="blockSel" role="group" aria-label="Blok seçimi"></div></div>
-  <div class="facade"><p class="rh">Cephe</p><div class="seg" id="views" role="group" aria-label="Cephe"><button data-v="0">Sol</button><button data-v="1" class="on">Ön</button><button data-v="2">Sağ</button></div><p class="fl" id="fLabel">Site girişi</p></div>
+  <div class="facade"><p class="rh">Cephe</p><div id="aBar" role="slider" aria-label="Cephe" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" aria-valuetext="Ön cephe" tabindex="0"><div class="tr"><i style="left:0"></i><i style="left:33.333%"></i><i style="left:66.667%"></i><i style="left:100%"></i><b class="h"></b></div><div class="lb"><span data-ab="0" style="left:0">Ön</span><span data-ab="1" style="left:33.333%">Sağ</span><span data-ab="2" style="left:66.667%">Arka</span><span data-ab="3" style="left:100%">Sol</span></div></div><div class="seg" id="views" role="group" aria-label="Cephe"><button data-v="0">Sol</button><button data-v="1" class="on">Ön</button><button data-v="2">Sağ</button></div><p class="fl" id="fLabel">Site girişi</p></div>
 </section>
 
 <section class="view" id="v-gal"><div class="page"><div class="gwrap">
@@ -1211,10 +1226,10 @@ async function aGo(n){
   const pos=aShown===AV?md(AV.currentTime):rT(AR.currentTime);
   aStop();aIx=n;flShow(0);const tok={};aTok=tok;
   const g=n*AT/4,df=md(g-pos),db=md(pos-g);
-  if(df<.03||db<.03){await aSeek(AV,g);if(aTok===tok){aShow(AV);flShow(n+1)}return}
+  if(df<.03||db<.03){aBarSet(n/3,0);await aSeek(AV,g);if(aTok===tok){aShow(AV);flShow(n+1)}return}
   const fwd=df<=db+.001,v=fwd?AV:AR,o=fwd?AR:AV,dist=fwd?df:db;
   await aSeek(v,fwd?pos:rT(pos));if(aTok!==tok)return;
-  aShow(v);v.playbackRate=dist>AT/3?2:1.5;
+  aShow(v);v.playbackRate=dist>AT/3?2:1.5;aBarSet(n/3,dist/v.playbackRate);
   try{await v.play()}catch(_){}
   if(aTok!==tok){v.pause();return}
   let last=v.currentTime,trav=0;
@@ -1227,16 +1242,30 @@ function aSetup(){
   const on=aIs();
   if(on!==aMode){aMode=on;
     $('#views').innerHTML=on?AL.map((x,i)=>`<button data-a="${i}">${x}</button>`).join(''):VN.map((x,i)=>`<button data-v="${i}">${['Sol','Ön','Sağ'][i]}</button>`).join('');
-    if(on){aStop();aIx=0;if(AV.preload!=='auto'){AV.preload=AR.preload='auto';AV.load();AR.load()}aShown=AV;AR.classList.remove('on');AV.currentTime=0}}
+    if(on){aStop();aIx=0;aBarSet(0,0);if(AV.preload!=='auto'){AV.preload=AR.preload='auto';AV.load();AR.load()}aShown=AV;AR.classList.remove('on');AV.currentTime=0}}
   document.body.classList.toggle('avid',on);
   if(on){aShown.classList.add('on');
     document.querySelectorAll('#bgs img').forEach(i=>i.classList.remove('on'));
     document.querySelectorAll('#views button').forEach(x=>x.classList.toggle('on',+x.dataset.a===aIx));
-    $('#fLabel').textContent=AC[aIx];$('#cephe').textContent='A Blok · '+AC[aIx];
+    $('#fLabel').textContent=AC[aIx];$('#cephe').textContent='A Blok · '+AC[aIx];aBarLab();
     if(!aTok&&$('#v-bld').classList.contains('on'))flShow(aIx+1);
   }else{aStop();AV.classList.remove('on');AR.classList.remove('on');flShow(0)}
   return on;
 }
+/* ---- A Blok cephe çubuğu: sürükledikçe bina döner, bırakınca en yakın cepheye oturur ---- */
+const ABAR=$('#aBar'),ABH=ABAR.querySelector('.h'),ABT=ABAR.querySelector('.tr');
+let abDrag=null,abPend=null;
+function aBarSet(x,dur){ABH.style.transitionDuration=(dur||0)+'s';ABH.style.left=(Math.max(0,Math.min(1,x))*100)+'%'}
+function aBarLab(){ABAR.querySelectorAll('.lb span').forEach(e=>e.classList.toggle('on',+e.dataset.ab===aIx));ABAR.setAttribute('aria-valuenow',aIx);ABAR.setAttribute('aria-valuetext',AC[aIx])}
+function abX(e){const r=ABT.getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))}
+function abScrub(x){aBarSet(x,0);const t=x*AT*3/4;if(AV.seeking){abPend=t;return}AV.currentTime=t}
+AV.addEventListener('seeked',()=>{if(abDrag&&abPend!=null){const t=abPend;abPend=null;AV.currentTime=t}});
+ABT.addEventListener('pointerdown',e=>{if(!aIs())return;e.preventDefault();ABT.setPointerCapture(e.pointerId);aStop();flShow(0);aShow(AV);abDrag={x0:e.clientX,moved:false};ABAR.classList.add('drag');abScrub(abX(e))});
+ABT.addEventListener('pointermove',e=>{if(!abDrag)return;if(Math.abs(e.clientX-abDrag.x0)>3)abDrag.moved=true;abScrub(abX(e))});
+const abEnd=e=>{if(!abDrag)return;const x=abX(e);abDrag=null;abPend=null;ABAR.classList.remove('drag');aGo(Math.round(x*3));setView()};
+ABT.addEventListener('pointerup',abEnd);ABT.addEventListener('pointercancel',abEnd);
+ABAR.querySelector('.lb').addEventListener('click',e=>{const sp=e.target.closest('[data-ab]');if(sp&&aIs()){aGo(+sp.dataset.ab);setView()}});
+ABAR.addEventListener('keydown',e=>{if(!aIs())return;if(e.key==='Home'||e.key==='End'){e.preventDefault();aGo(e.key==='Home'?0:3);setView()}});
 /* kat noktaları: video karesinde (1920×1080) ölçülen kat sınırları; 7. kattan zemine */
 const FL_ROWS=[176,298,394,491,587,685,781,877,985];
 /* her cephe duruşunda binanın sol/sağ kenarı (Ön, Sağ, Arka, Sol) */
