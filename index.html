@@ -1217,7 +1217,10 @@ function buildBlock(b){
   $('#blockSel').innerHTML=BL.map(x=>`<button data-go="blok-${x.id}" class="${x===b?'on':''}">${x.L} Blok</button>`).join('');
   setView();
 }
-const AV=$('#aVid'),AR=$('#aRev'),AL=['Ön','Sağ','Arka','Sol'],AC=['Ön cephe','Sağ cephe','Arka cephe','Sol cephe'],AT=8,AF=1/25;
+const AV=$('#aVid'),AR=$('#aRev'),AL=['Ön','Sağ','Arka','Sol'],AC=['Ön cephe','Sağ cephe','Arka cephe','Sol cephe'],AF=1/25;
+/* AN: cephe sayısı, AT: video süresi, ALOOP: tur başa dönüyor mu (D Blok yalnız Ön ve Sağ) */
+let AT=8,AN=4,ALOOP=true;
+const aStep=d=>ALOOP?(aIx+d+AN)%AN:Math.max(0,Math.min(AN-1,aIx+d));
 let aIx=0,aMode=false,aBlk=null,aRaf=0,aTok=null,aShown=AV;
 /* her bloğun 8 sn dört cephe turu ve ters kopyası (B, C, D şimdilik 3ds Max ekran önizlemesi) */
 const TUR={a:['video/a-blok-tur.mp4','video/a-blok-ters.mp4'],b:['video/onz/b-tur.mp4','video/onz/b-ters.mp4'],c:['video/onz/c-tur.mp4','video/onz/c-ters.mp4'],d:['video/onz/d-tur.mp4','video/onz/d-ters.mp4']};
@@ -1231,11 +1234,11 @@ function aSeek(v,t){return new Promise(r=>{if(Math.abs(v.currentTime-t)<.01&&v.r
 async function aGo(n){
   const pos=aShown===AV?md(AV.currentTime):rT(AR.currentTime);
   aStop();aIx=n;flShow(0);const tok={};aTok=tok;
-  const g=n*AT/4,df=md(g-pos),db=md(pos-g);
-  if(df<.03||db<.03){aBarSet(n/3,0);await aSeek(AV,g);if(aTok===tok){aShow(AV);flShow(n+1);aTok=null}return}
+  const g=Math.min(n*2,AT-AF),df=ALOOP?md(g-pos):(g>=pos?g-pos:99),db=ALOOP?md(pos-g):(pos>=g?pos-g:99);
+  if(df<.03||db<.03){aBarSet(n/(AN-1),0);await aSeek(AV,g);if(aTok===tok){aShow(AV);flShow(n+1);aTok=null}return}
   const fwd=df<=db+.001,v=fwd?AV:AR,o=fwd?AR:AV,dist=fwd?df:db;
   await aSeek(v,fwd?pos:rT(pos));if(aTok!==tok)return;
-  aShow(v);v.playbackRate=dist>AT/3?2:1.5;aBarSet(n/3,dist/v.playbackRate);
+  aShow(v);v.playbackRate=dist>AT/3?2:1.5;aBarSet(n/(AN-1),dist/v.playbackRate);
   try{await v.play()}catch(_){}
   if(aTok!==tok){v.pause();return}
   let last=v.currentTime,trav=0;
@@ -1248,7 +1251,8 @@ async function aGo(n){
 function aSetup(){
   const on=aIs(),id=on?cur.b.id:null;
   if(on!==aMode||id!==aBlk){aMode=on;aBlk=id;
-    $('#views').innerHTML=on?AL.map((x,i)=>`<button data-a="${i}">${x}</button>`).join(''):VN.map((x,i)=>`<button data-v="${i}">${['Sol','Ön','Sağ'][i]}</button>`).join('');
+    if(on){AN=id==='d'?2:4;AT=id==='d'?51/25:8;ALOOP=id!=='d';AV.loop=AR.loop=ALOOP;aBarBuild()}
+    $('#views').innerHTML=on?AL.slice(0,AN).map((x,i)=>`<button data-a="${i}">${x}</button>`).join(''):VN.map((x,i)=>`<button data-v="${i}">${['Sol','Ön','Sağ'][i]}</button>`).join('');
     if(on){aStop();aIx=0;aBarSet(0,0);const[tf,tr]=TUR[id];AV.poster=id==='a'?'img/a-blok-poster.jpg':'';if(AV.getAttribute('src')!==tf){AV.src=tf;AR.src=tr;AV.preload=AR.preload='auto';AV.load();AR.load()}else if(AV.preload!=='auto'){AV.preload=AR.preload='auto';AV.load();AR.load()}aShown=AV;AR.classList.remove('on');AV.currentTime=0}}
   document.body.classList.toggle('avid',on);
   if(on){aShown.classList.add('on');
@@ -1262,17 +1266,18 @@ function aSetup(){
 /* ---- A Blok cephe çubuğu: sürükledikçe bina döner, bırakınca en yakın cepheye oturur ---- */
 const ABAR=$('#aBar'),ABH=ABAR.querySelector('.h'),ABT=ABAR.querySelector('.tr');
 let abDrag=null,abPend=null;
+function aBarBuild(){ABT.querySelectorAll('i').forEach(e=>e.remove());const L=AL.slice(0,AN),pc=i=>(AN>1?i*100/(AN-1):0).toFixed(3)+'%';L.forEach((x,i)=>{const t=document.createElement('i');t.style.left=pc(i);ABT.insertBefore(t,ABH)});ABAR.querySelector('.lb').innerHTML=L.map((x,i)=>`<span data-ab="${i}" style="left:${pc(i)}">${x}</span>`).join('');ABAR.setAttribute('aria-valuemax',AN-1)}
 function aBarSet(x,dur){ABH.style.transitionDuration=(dur||0)+'s';ABH.style.left=(Math.max(0,Math.min(1,x))*100)+'%'}
 function aBarLab(){ABAR.querySelectorAll('.lb span').forEach(e=>e.classList.toggle('on',+e.dataset.ab===aIx));ABAR.setAttribute('aria-valuenow',aIx);ABAR.setAttribute('aria-valuetext',AC[aIx])}
 function abX(e){const r=ABT.getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))}
-function abScrub(x){aBarSet(x,0);const t=x*AT*3/4;if(AV.seeking){abPend=t;return}AV.currentTime=t}
+function abScrub(x){aBarSet(x,0);const t=Math.min(x*(AN-1)*2,AT-AF);if(AV.seeking){abPend=t;return}AV.currentTime=t}
 AV.addEventListener('seeked',()=>{if(abDrag&&abPend!=null){const t=abPend;abPend=null;AV.currentTime=t}});
 ABT.addEventListener('pointerdown',e=>{if(!aIs())return;e.preventDefault();ABT.setPointerCapture(e.pointerId);aStop();flShow(0);aShow(AV);abDrag={x0:e.clientX,moved:false};ABAR.classList.add('drag');abScrub(abX(e))});
 ABT.addEventListener('pointermove',e=>{if(!abDrag)return;if(Math.abs(e.clientX-abDrag.x0)>3)abDrag.moved=true;abScrub(abX(e))});
-const abEnd=e=>{if(!abDrag)return;const x=abX(e);abDrag=null;abPend=null;ABAR.classList.remove('drag');aGo(Math.round(x*3));setView()};
+const abEnd=e=>{if(!abDrag)return;const x=abX(e);abDrag=null;abPend=null;ABAR.classList.remove('drag');aGo(Math.round(x*(AN-1)));setView()};
 ABT.addEventListener('pointerup',abEnd);ABT.addEventListener('pointercancel',abEnd);
 ABAR.querySelector('.lb').addEventListener('click',e=>{const sp=e.target.closest('[data-ab]');if(sp&&aIs()){aGo(+sp.dataset.ab);setView()}});
-ABAR.addEventListener('keydown',e=>{if(!aIs())return;if(e.key==='Home'||e.key==='End'){e.preventDefault();aGo(e.key==='Home'?0:3);setView()}});
+ABAR.addEventListener('keydown',e=>{if(!aIs())return;if(e.key==='Home'||e.key==='End'){e.preventDefault();aGo(e.key==='Home'?0:AN-1);setView()}});
 /* kat noktaları: video karesinde (1920×1080) ölçülen kat sınırları; 7. kattan zemine */
 const FL_ROWS=[176,298,394,491,587,685,781,877,985];
 /* her cephe duruşunda binanın sol/sağ kenarı (Ön, Sağ, Arka, Sol) */
@@ -1527,7 +1532,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
   if($('#v-gal').classList.contains('on')&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){gShow(gi+(e.key==='ArrowRight'?1:-1));return}
-  if($('#v-bld').classList.contains('on')&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&aIs()){aGo((aIx+(e.key==='ArrowRight'?1:3))%4);setView();return}
+  if($('#v-bld').classList.contains('on')&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&aIs()){aGo(aStep(e.key==='ArrowRight'?1:-1));setView();return}
   if($('#v-bld').classList.contains('on')&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){vi=Math.max(0,Math.min(2,vi+(e.key==='ArrowRight'?1:-1)));setView();return}
   if(e.key!=='Enter'&&e.key!==' ')return;const g=e.target.closest('g[data-go]');if(g){e.preventDefault();location.hash=g.dataset.go}});
 document.addEventListener('mouseover',e=>{
@@ -1536,7 +1541,7 @@ document.addEventListener('mouseover',e=>{
 });
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#bgs'))return;drag={x:e.clientX,moved:false}});
 document.addEventListener('pointermove',e=>{if(drag&&Math.abs(e.clientX-drag.x)>8)drag.moved=true});
-const end=e=>{if(!drag)return;const dx=(e.clientX||drag.x)-drag.x;if(Math.abs(dx)>50&&aIs()){aGo((aIx+(dx<0?1:3))%4);setView()}else if(Math.abs(dx)>50){vi=Math.max(0,Math.min(2,vi+(dx<0?1:-1)));setView()}setTimeout(()=>{drag=null},0)};
+const end=e=>{if(!drag)return;const dx=(e.clientX||drag.x)-drag.x;if(Math.abs(dx)>50&&aIs()){aGo(aStep(dx<0?1:-1));setView()}else if(Math.abs(dx)>50){vi=Math.max(0,Math.min(2,vi+(dx<0?1:-1)));setView()}setTimeout(()=>{drag=null},0)};
 document.addEventListener('pointerup',end);document.addEventListener('pointercancel',()=>{drag=null});
 route();
 
