@@ -1051,7 +1051,7 @@ body.avid .facade .rh{display:none!important}
 </section>
 
 <section class="view ph" id="v-bld">
-  <div class="bgs" id="bgs"><img data-k="sol-d" src="img/cadde-gunduz.webp" srcset="img/m/cadde-gunduz.webp 960w, img/cadde-gunduz.webp 1600w" sizes="100vw" loading="lazy" decoding="async" alt="İZYAP Troya cephe görseli"><img data-k="sol-n" src="img/kose-aksam.webp" srcset="img/m/kose-aksam.webp 960w, img/kose-aksam.webp 1600w" sizes="100vw" loading="lazy" decoding="async" alt="İZYAP Troya cephe görseli"><img data-k="on-d" src="img/giris-gunduz.webp" srcset="img/m/giris-gunduz.webp 960w, img/giris-gunduz.webp 1600w" sizes="100vw" loading="eager" decoding="async" alt="İZYAP Troya cephe görseli" class="on"><img data-k="on-n" src="img/giris-aksam.webp" srcset="img/m/giris-aksam.webp 960w, img/giris-aksam.webp 1600w" sizes="100vw" loading="lazy" decoding="async" alt="İZYAP Troya cephe görseli"><img data-k="sag-d" src="img/kameriye-2.webp" srcset="img/m/kameriye-2.webp 960w, img/kameriye-2.webp 1600w" sizes="100vw" loading="lazy" decoding="async" alt="İZYAP Troya cephe görseli"><img data-k="sag-n" src="img/bahce-aksam.webp" srcset="img/m/bahce-aksam.webp 960w, img/bahce-aksam.webp 1600w" sizes="100vw" loading="lazy" decoding="async" alt="İZYAP Troya cephe görseli"><video id="aVid" muted loop playsinline preload="none" poster="img/a-blok-poster.jpg" aria-label="Blok cephe animasyonu" src="video/a-blok-tur.mp4"></video><video id="aRev" muted loop playsinline preload="none" aria-hidden="true" src="video/a-blok-ters.mp4"></video><video id="flyVid" muted playsinline preload="auto" aria-hidden="true"></video></div>
+  <div class="bgs" id="bgs"><img data-k="sol-d" src="img/cadde-gunduz.webp" srcset="img/m/cadde-gunduz.webp 960w, img/cadde-gunduz.webp 1600w" sizes="100vw" loading="lazy" decoding="async" alt="İZYAP Troya cephe görseli"><img data-k="sol-n" src="img/kose-aksam.webp" srcset="img/m/kose-aksam.webp 960w, img/kose-aksam.webp 1600w" sizes="100vw" loading="lazy" decoding="async" alt="İZYAP Troya cephe görseli"><img data-k="on-d" src="img/giris-gunduz.webp" srcset="img/m/giris-gunduz.webp 960w, img/giris-gunduz.webp 1600w" sizes="100vw" loading="eager" decoding="async" alt="İZYAP Troya cephe görseli" class="on"><img data-k="on-n" src="img/giris-aksam.webp" srcset="img/m/giris-aksam.webp 960w, img/giris-aksam.webp 1600w" sizes="100vw" loading="lazy" decoding="async" alt="İZYAP Troya cephe görseli"><img data-k="sag-d" src="img/kameriye-2.webp" srcset="img/m/kameriye-2.webp 960w, img/kameriye-2.webp 1600w" sizes="100vw" loading="lazy" decoding="async" alt="İZYAP Troya cephe görseli"><img data-k="sag-n" src="img/bahce-aksam.webp" srcset="img/m/bahce-aksam.webp 960w, img/bahce-aksam.webp 1600w" sizes="100vw" loading="lazy" decoding="async" alt="İZYAP Troya cephe görseli"><video id="aVid" muted loop playsinline preload="none" aria-label="Blok cephe animasyonu" src="video/onz/a-tur.mp4"></video><video id="aRev" muted loop playsinline preload="none" aria-hidden="true" src="video/onz/a-ters.mp4"></video><video id="flyVid" muted playsinline preload="auto" aria-hidden="true"></video></div>
   <div class="vig"></div>
   <svg id="flSvg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
   <div class="hero hup">
@@ -1223,7 +1223,8 @@ let AT=8,AN=4,ALOOP=true;
 const aStep=d=>ALOOP?(aIx+d+AN)%AN:Math.max(0,Math.min(AN-1,aIx+d));
 let aIx=0,aMode=false,aBlk=null,aRaf=0,aTok=null,aShown=AV;
 /* her bloğun 8 sn dört cephe turu ve ters kopyası (B, C, D şimdilik 3ds Max ekran önizlemesi) */
-const TUR={a:['video/a-blok-tur.mp4','video/a-blok-ters.mp4'],b:['video/onz/b-tur.mp4','video/onz/b-ters.mp4'],c:['video/onz/c-tur.mp4','video/onz/c-ters.mp4'],d:['video/onz/d-tur.mp4','video/onz/d-ters.mp4']};
+/* A: eski render videosu video/a-blok-tur.mp4 duruyor; önizleme sürecinde yeni kamerayla ekran önizlemesi kullanılıyor */
+const TUR={a:['video/onz/a-tur.mp4','video/onz/a-ters.mp4'],b:['video/onz/b-tur.mp4','video/onz/b-ters.mp4'],c:['video/onz/c-tur.mp4','video/onz/c-ters.mp4'],d:['video/onz/d-tur.mp4','video/onz/d-ters.mp4']};
 function aIs(){return !!(cur&&TUR[cur.b.id])}
 const rT=t=>((AT-AF-t)%AT+AT)%AT, md=t=>((t%AT)+AT)%AT;
 function aStop(){cancelAnimationFrame(aRaf);aRaf=0;aTok=null;AV.pause();AR.pause()}
@@ -1253,7 +1254,7 @@ function aSetup(){
   if(on!==aMode||id!==aBlk){aMode=on;aBlk=id;
     if(on){AN=id==='d'?2:4;AT=id==='d'?51/25:8;ALOOP=id!=='d';AV.loop=AR.loop=ALOOP;aBarBuild()}
     $('#views').innerHTML=on?AL.slice(0,AN).map((x,i)=>`<button data-a="${i}">${x}</button>`).join(''):VN.map((x,i)=>`<button data-v="${i}">${['Sol','Ön','Sağ'][i]}</button>`).join('');
-    if(on){aStop();aIx=0;aBarSet(0,0);const[tf,tr]=TUR[id];AV.poster=id==='a'?'img/a-blok-poster.jpg':'';if(AV.getAttribute('src')!==tf){AV.src=tf;AR.src=tr;AV.preload=AR.preload='auto';AV.load();AR.load()}else if(AV.preload!=='auto'){AV.preload=AR.preload='auto';AV.load();AR.load()}aShown=AV;AR.classList.remove('on');AV.currentTime=0}}
+    if(on){aStop();aIx=0;aBarSet(0,0);const[tf,tr]=TUR[id];AV.poster='';if(AV.getAttribute('src')!==tf){AV.src=tf;AR.src=tr;AV.preload=AR.preload='auto';AV.load();AR.load()}else if(AV.preload!=='auto'){AV.preload=AR.preload='auto';AV.load();AR.load()}aShown=AV;AR.classList.remove('on');AV.currentTime=0}}
   document.body.classList.toggle('avid',on);
   if(on){aShown.classList.add('on');
     document.querySelectorAll('#bgs img').forEach(i=>i.classList.remove('on'));
@@ -1283,7 +1284,7 @@ const FL_ROWS=[176,298,394,491,587,685,781,877,985];
 /* her cephe duruşunda binanın sol/sağ kenarı (Ön, Sağ, Arka, Sol) */
 const FL_EDGE=[null,[506,1414],[649,1271],[506,1383],[671,1254]];
 function flShow(n){
-  const on=!!(n&&cur&&cur.b.id==='a'&&FL_EDGE[n]);
+  const on=!!(n&&cur&&cur.b.id==='a'&&FL_EDGE[n]&&/a-blok-tur/.test(AV.getAttribute('src')||''));
   document.body.classList.toggle('fldots',on);
   if(!on)return;
   const b=cur.b,[l,r]=FL_EDGE[n],w=r-l,top=['7','6','5','4','3','2','1'];let s='';
