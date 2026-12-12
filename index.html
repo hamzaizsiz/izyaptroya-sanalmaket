@@ -1069,7 +1069,7 @@ body.avid .facade .rh{display:none!important}
     <div class="gctl"><button id="gPrev" aria-label="Önceki görsel">←</button><span class="cnt" id="gCnt"></span><button id="gNext" aria-label="Sonraki görsel">→</button></div></div>
   <div class="gal" id="gal"></div>
   <div class="thumbs" id="thumbs"></div>
-  <p class="foot">Görseller temsilidir.</p>
+  <p class="foot">Görseller temsilidir. Çevre: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:inherit">OpenStreetMap</a> katkıda bulunanlar, Copernicus DEM.</p>
 </div></div></section>
 
 <section class="view" id="v-kat"><div class="page"><div class="wrap kwrap" id="katPage"></div></div></section>
@@ -1222,8 +1222,8 @@ const AV=$('#aVid'),AR=$('#aRev'),AL=['Ön','Sağ','Arka','Sol'],AC=['Ön cephe'
 let AT=8,AN=4,ALOOP=true;
 const aStep=d=>ALOOP?(aIx+d+AN)%AN:Math.max(0,Math.min(AN-1,aIx+d));
 let aIx=0,aMode=false,aBlk=null,aRaf=0,aTok=null,aShown=AV;
-/* her bloğun 8 sn dört cephe turu ve ters kopyası (B, C, D şimdilik 3ds Max ekran önizlemesi) */
-/* A: eski render videosu video/a-blok-tur.mp4 duruyor; önizleme sürecinde yeni kamerayla ekran önizlemesi kullanılıyor */
+/* her bloğun 8 sn dört cephe turu ve ters kopyası (render edilmeyenler şimdilik 3ds Max ekran önizlemesi) */
+/* A: gerçek çevreli son render (200 sn/kare); eski video video/a-blok-tur.mp4 duruyor */
 const TUR={a:['video/onz/a-tur.mp4','video/onz/a-ters.mp4'],b:['video/onz/b-tur.mp4','video/onz/b-ters.mp4'],c:['video/onz/c-tur.mp4','video/onz/c-ters.mp4'],d:['video/onz/d-tur.mp4','video/onz/d-ters.mp4']};
 function aIs(){return !!(cur&&TUR[cur.b.id])}
 const rT=t=>((AT-AF-t)%AT+AT)%AT, md=t=>((t%AT)+AT)%AT;
@@ -1231,6 +1231,13 @@ function aStop(){cancelAnimationFrame(aRaf);aRaf=0;aTok=null;AV.pause();AR.pause
 /* görünen videoyu anında değiştir (iki video aynı karede, geçiş görünmez) */
 function aShow(v){if(aShown===v)return;const o=aShown;v.classList.add('nt');o.classList.add('nt');v.classList.add('on');o.classList.remove('on');aShown=v;requestAnimationFrame(()=>requestAnimationFrame(()=>{v.classList.remove('nt');o.classList.remove('nt')}))}
 function aSeek(v,t){return new Promise(r=>{if(Math.abs(v.currentTime-t)<.01&&v.readyState>=2)return r();v.addEventListener('seeked',()=>r(),{once:true});v.currentTime=t;setTimeout(r,2500)})}
+/* duruşta doğru kare gerçekten ekrana çizildi mi denetle; yavaş cihazda eski kare takılı kalırsa yeniden sar */
+function aSettle(v,t,ok,k=0){
+  if(!v.requestVideoFrameCallback||k>6||!ok())return;
+  let done=false;const id=v.requestVideoFrameCallback((_,m)=>{done=true;if(Math.abs(m.mediaTime-t)>.045)aSettle(v,t,ok,k+1)});
+  v.currentTime=t+(k%2?.012:.006);
+  setTimeout(()=>{if(!done){v.cancelVideoFrameCallback(id);aSettle(v,t,ok,k+1)}},500);
+}
 /* n: 0 Ön, 1 Sağ, 2 Arka, 3 Sol. Ekrandaki cepheden en kısa yönden döner. */
 async function aGo(n){
   const pos=aShown===AV?md(AV.currentTime):rT(AR.currentTime);
@@ -1244,7 +1251,7 @@ async function aGo(n){
   if(aTok!==tok){v.pause();return}
   let last=v.currentTime,trav=0;
   const tick=()=>{if(aTok!==tok)return;const t=v.currentTime;trav+=md(t-last);last=t;
-    if(trav>=dist-.03){v.pause();v.currentTime=fwd?g:rT(g);o.currentTime=fwd?rT(g):g;aRaf=0;flShow(n+1);aTok=null;tok.res&&tok.res();return}
+    if(trav>=dist-.03){v.pause();o.currentTime=fwd?rT(g):g;aSettle(v,fwd?g:rT(g),()=>v.paused&&aShown===v&&!abDrag&&aIx===n);aRaf=0;flShow(n+1);aTok=null;tok.res&&tok.res();return}
     aRaf=requestAnimationFrame(tick)};
   aRaf=requestAnimationFrame(tick);
   return new Promise(r=>tok.res=r);
@@ -1280,11 +1287,11 @@ ABT.addEventListener('pointerup',abEnd);ABT.addEventListener('pointercancel',abE
 ABAR.querySelector('.lb').addEventListener('click',e=>{const sp=e.target.closest('[data-ab]');if(sp&&aIs()){aGo(+sp.dataset.ab);setView()}});
 ABAR.addEventListener('keydown',e=>{if(!aIs())return;if(e.key==='Home'||e.key==='End'){e.preventDefault();aGo(e.key==='Home'?0:AN-1);setView()}});
 /* kat noktaları: video karesinde (1920×1080) ölçülen kat sınırları; 7. kattan zemine */
-const FL_ROWS=[176,298,394,491,587,685,781,877,985];
+const FL_ROWS=[279,352,426,500,574,647,720,790];
 /* her cephe duruşunda binanın sol/sağ kenarı (Ön, Sağ, Arka, Sol) */
-const FL_EDGE=[null,[506,1414],[649,1271],[506,1383],[671,1254]];
+const FL_EDGE=[null,[620,1300],[746,1172],[622,1300],[749,1174]];
 function flShow(n){
-  const on=!!(n&&cur&&cur.b.id==='a'&&FL_EDGE[n]&&/a-blok-tur/.test(AV.getAttribute('src')||''));
+  const on=!!(n&&cur&&cur.b.id==='a'&&FL_EDGE[n]&&/a-tur/.test(AV.getAttribute('src')||''));
   document.body.classList.toggle('fldots',on);
   if(!on)return;
   const b=cur.b,[l,r]=FL_EDGE[n],w=r-l,top=['7','6','5','4','3','2','1'];let s='';
