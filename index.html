@@ -1218,7 +1218,7 @@ function buildBlock(b){
   setView();
 }
 const AV=$('#aVid'),AR=$('#aRev'),AL=['Ön','Sağ','Arka','Sol'],AC=['Ön cephe','Sağ cephe','Arka cephe','Sol cephe'];
-/* AF: bir karenin süresi (C Blok 50, diğerleri 25 kare/sn) */
+/* AF: bir karenin süresi (C ve D Blok 50, diğerleri 25 kare/sn) */
 let AF=1/25;
 /* AN: cephe sayısı, AT: video süresi, ALOOP: tur başa dönüyor mu (D Blok yalnız Ön ve Sağ) */
 let AT=8,AN=4,ALOOP=true;
@@ -1261,7 +1261,7 @@ async function aGo(n){
 function aSetup(){
   const on=aIs(),id=on?cur.b.id:null;
   if(on!==aMode||id!==aBlk){aMode=on;aBlk=id;
-    if(on){AF=id==='c'?1/50:1/25;AN=id==='d'?2:4;AT=id==='d'?51/25:8;ALOOP=id!=='d';AV.loop=AR.loop=ALOOP;aBarBuild()}
+    if(on){AF=id==='c'||id==='d'?1/50:1/25;AN=id==='d'?2:4;AT=id==='d'?101/50:8;ALOOP=id!=='d';AV.loop=AR.loop=ALOOP;aBarBuild()}
     $('#views').innerHTML=on?AL.slice(0,AN).map((x,i)=>`<button data-a="${i}">${x}</button>`).join(''):VN.map((x,i)=>`<button data-v="${i}">${['Sol','Ön','Sağ'][i]}</button>`).join('');
     if(on){aStop();aIx=0;aBarSet(0,0);const[tf,tr]=TUR[id];AV.poster='';if(AV.getAttribute('src')!==tf){AV.src=tf;AR.src=tr;AV.preload=AR.preload='auto';AV.load();AR.load()}else if(AV.preload!=='auto'){AV.preload=AR.preload='auto';AV.load();AR.load()}aShown=AV;AR.classList.remove('on');AV.currentTime=0}}
   document.body.classList.toggle('avid',on);
