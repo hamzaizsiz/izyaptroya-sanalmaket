@@ -1414,7 +1414,7 @@ const MK=(()=>{
   const get=k=>blob[k]||(blob[k]=fetch('video/maket/'+k+'.mp4').then(r=>{if(!r.ok)throw Error(r.status);return r.blob()}).then(b=>URL.createObjectURL(b)).catch(e=>{delete blob[k];throw e}));
   const clip=m=>{if(vid[m])return vid[m];
     return vid[m]=get(SRC[m]).then(u=>new Promise((ok,no)=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.tabIndex=-1;v.setAttribute('aria-hidden','true');v.shown=-1;v.onloadeddata=()=>ok(v);v.onerror=no;v.src=u;$('#mkV').appendChild(v)})).catch(e=>{delete vid[m];throw e})};
-  let act=null,cap=false;
+  let act=null,cap=false,skip=null;
   const wait=async p=>{const id=++wn,t=setTimeout(()=>{if(id===wn){wt.textContent='Yükleniyor…';wt.hidden=false}},250);try{return await p}finally{clearTimeout(t);if(id===wn)wt.hidden=true}};
   const fail=()=>{wn++;wt.textContent='Görüntü yüklenemedi. Yeniden denemek için bir blok seçin.';wt.hidden=false};
   const seek=(v,f)=>new Promise(r=>{if(v.shown===f&&!v.seeking)return r();let d=false;const e=()=>{if(d)return;d=true;v.removeEventListener('seeked',e);r()};v.addEventListener('seeked',e);v.shown=f;v.currentTime=(f+.5)/FPS;setTimeout(e,1200)});
@@ -1427,26 +1427,27 @@ const MK=(()=>{
     if(rm.matches){pos=to;draw();return Promise.resolve()}
     const a=pos,t0=performance.now(),T=Math.min(1500,350+Math.abs(d)*(cur==='g'?14:20));
     return new Promise(r=>{const s=()=>{const x=Math.min(1,(performance.now()-t0)/T),e=x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;pos=a+d*e;draw();if(x<1&&on)requestAnimationFrame(s);else{pos=wrap(to);r()}};s()})}
-  async function fly(k,v,f){ /* uçuş üstte oynarken alttaki tur hedef karesine hazırlanır */
+  async function fly(k,vp,f){ /* uçuş üstte oynarken alttaki tur hedef karesine hazırlanır */
     const u=await wait(get(k));
     await new Promise((ok,no)=>{fv.onloadeddata=ok;fv.onerror=no;fv.src=u;fv.load()});
     const end=new Promise(r=>{fv.onended=r;setTimeout(r,9000)});
     await fv.play();fv.classList.add('on');
-    const ready=seek(v,f);await end;await ready}
+    const ready=vp.then(v=>seek(v,f));await end;await wait(ready)}
   const cls=(f,m)=>{document.body.classList.toggle('flying',f);document.body.classList.toggle('mkg',m==='g');document.body.classList.toggle('fldots',!!m&&m!=='g')};
   async function go(m){
     if(m===cur&&!busy)return;
-    if(busy){next=m;return}
-    busy=true;spin=false;if(cur)cls(true,null);
+    if(busy){next=m;if(skip)skip();return}
+    busy=true;spin=false;
+    if(cur||m!=='g')cls(true,null);else{cls(false,'g');hsAt(45)} /* tur inerken durağan görüntü ve etiketler hazır */
     try{
-      const v=await wait(clip(m));
-      let f=m==='g'?(cur?DEP[cur]:45):0;
-      if(cur&&!rm.matches){await turn(cur==='g'?DEP[m]:0);await seek(act,wrap(Math.round(pos)));if(on)await fly(cur+m,v,f)}
-      else await seek(v,f);
+      const vp=clip(m),f=m==='g'?(cur?DEP[cur]:45):0;vp.catch(()=>{});let v;
+      if(cur&&!rm.matches){await turn(cur==='g'?DEP[m]:0);await seek(act,wrap(Math.round(pos)));if(on)await fly(cur+m,vp,f);v=await wait(vp);await seek(v,f)}
+      else{v=await Promise.race([wait(vp),new Promise(r=>{skip=()=>r(null)})]);skip=null;
+        if(!v){const n=next;next=null;busy=false;return go(n)}await seek(v,f)}
       cur=m;pos=f;vel=0;if(act&&act!==v)act.classList.remove('on');act=v;v.classList.add('on');mk0=-1;draw();
       await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
       fv.classList.remove('on');fv.pause();
-    }catch(e){fv.classList.remove('on');fail()}
+    }catch(e){skip=null;fv.classList.remove('on');fail()}
     busy=false;if(!next||next===cur)cls(false,cur);
     if(next&&next!==cur){const n=next;next=null;go(n)}else{next=null;preload()}
   }
